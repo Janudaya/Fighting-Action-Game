@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON PROTOCOL // 3D FPS &amp; CQC Combat Arena</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Screen Overlays -->
+  <div id="damage-vignette"></div>
+  <div id="parry-flash"></div>
+  <div id="execute-vignette"></div>
+  <div id="rage-vignette"></div>
+  <div id="ads-vignette"></div>
+  <div id="sniper-scope" class="hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-h"></div>
+    <div class="scope-v"></div>
+  </div>
+
+  <!-- Floating Damage Popups & Directional Hit Arcs -->
+  <div id="damage-popups"></div>
+  <div id="dir-damage-ring">
+    <div class="dir-arc dir-front" id="dir-front"></div>
+    <div class="dir-arc dir-right" id="dir-right"></div>
+    <div class="dir-arc dir-back" id="dir-back"></div>
+    <div class="dir-arc dir-left" id="dir-left"></div>
+  </div>
+
+  <!-- Tactical HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Bar -->
+    <div id="hud-top">
+      <div class="top-left-col">
+        <div class="hud-panel radar-panel">
+          <canvas id="minimap" width="132" height="132"></canvas>
+          <div id="uav-tag" class="hidden">UAV ACTIVE</div>
+        </div>
+        <div class="hud-panel wave-panel">
+          <div class="label">WAVE &nbsp;<span id="diff-badge" style="color:#f59e0b;">VETERAN</span> &nbsp;<span id="fps-display" style="color:#38bdf8;">-- FPS</span></div>
+          <div class="value" id="wave-display">01</div>
+          <div class="sub-value" id="enemies-display">HOSTILES: 0</div>
+        </div>
+      </div>
+
+      <div id="wave-banner" class="hidden">
+        <div id="wave-banner-title">WAVE 01 INCOMING</div>
+        <div id="wave-banner-sub">ELIMINATE ALL HOSTILES</div>
+      </div>
+
+      <!-- Boss Health Bar -->
+      <div id="boss-hud" class="hud-panel hidden">
+        <div class="boss-title" id="boss-name">CYBER-WARDEN // SECTOR BOSS</div>
+        <div class="boss-bar-track shield-track"><div id="boss-shield-fill"></div></div>
+        <div class="boss-bar-track hp-track"><div id="boss-hp-fill"></div></div>
+      </div>
+
+      <div class="hud-panel score-panel">
+        <div class="rank-badge" id="style-rank">D</div>
+        <div class="score-meta">
+          <div class="label">SCORE <span id="combo-mult">x1.0</span></div>
+          <div class="value" id="score-display">000000</div>
+          <div class="combo-bar-track"><div id="combo-bar-fill"></div></div>
+          <div class="rage-row">RAGE <span id="rage-pct">0%</span> <span class="key-mini">X</span></div>
+          <div class="combo-bar-track"><div id="rage-bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kill Feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Center Crosshair & Prompts -->
+    <div id="crosshair-root">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-dot"></div>
+      <div id="hitmarker" class="hidden">
+        <span class="hm-arm hm-1"></span>
+        <span class="hm-arm hm-2"></span>
+        <span class="hm-arm hm-3"></span>
+        <span class="hm-arm hm-4"></span>
+      </div>
+    </div>
+
+    <div id="center-prompts">
+      <div id="combo-callouts"></div>
+      <div id="execute-prompt" class="prompt-pill hidden">
+        <span class="key-badge">F</span> EXECUTE FINISHER (+HP / +ARMOR)
+      </div>
+      <div id="parry-prompt" class="prompt-pill parry-warn hidden">
+        <span class="key-badge">Q</span> INCOMING STRIKE — PARRY NOW!
+      </div>
+      <div id="reload-prompt" class="prompt-pill hidden">RELOADING...</div>
+      <div id="airstrike-prompt" class="prompt-pill hidden">AIRSTRIKE INBOUND!</div>
+    </div>
+
+    <!-- Bottom Left: Vitals & Killstreaks -->
+    <div id="hud-bottom-left" class="hud-panel">
+      <div class="streak-row">
+        <div class="streak-chip" id="ks-uav"><span class="ab-key">6</span><span>UAV</span><small id="ks-uav-st">3K</small></div>
+        <div class="streak-chip" id="ks-air"><span class="ab-key">7</span><span>AIR</span><small id="ks-air-st">5K</small></div>
+        <div class="streak-chip" id="ks-exo"><span class="ab-key">8</span><span>EXO</span><small id="ks-exo-st">7K</small></div>
+        <div class="streak-chip ready" id="ks-frag"><span class="ab-key">G</span><span>FRAG</span><small id="frag-count">2</small></div>
+      </div>
+      <div class="stat-row">
+        <span class="stat-icon">ARMOR</span>
+        <div class="bar-track armor-track"><div id="armor-fill" class="bar-fill armor-fill"></div></div>
+        <span id="armor-text" class="stat-num">100</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-icon">VITALS</span>
+        <div class="bar-track health-track"><div id="health-fill" class="bar-fill health-fill"></div></div>
+        <span id="health-text" class="stat-num">100</span>
+      </div>
+      <div class="stat-row small-row">
+        <span class="stat-icon">STAMINA</span>
+        <div class="bar-track stamina-track"><div id="stamina-fill" class="bar-fill stamina-fill"></div></div>
+        <span id="plates-text" class="stat-num">PLATES: 2 [T]</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapons & CQC Abilities -->
+    <div id="hud-bottom-right" class="hud-panel">
+      <div class="abilities-row">
+        <div class="ability-chip" id="ab-melee"><span class="ab-key">F</span><span>CQC</span></div>
+        <div class="ability-chip" id="ab-kick"><span class="ab-key">E</span><span>KICK</span><div class="ab-cd" id="cd-kick"></div></div>
+        <div class="ability-chip" id="ab-parry"><span class="ab-key">Q</span><span>PARRY</span><div class="ab-cd" id="cd-parry"></div></div>
+        <div class="ability-chip" id="ab-dodge"><span class="ab-key">V</span><span>DODGE</span><div class="ab-cd" id="cd-dodge"></div></div>
+        <div class="ability-chip" id="ab-slide"><span class="ab-key">C</span><span>SLIDE</span></div>
+        <div class="ability-chip" id="ab-cam"><span class="ab-key">TAB</span><span id="cam-mode-label">1P</span></div>
+      </div>
+
+      <div class="weapon-row">
+        <div class="weapon-slots">
+          <span class="slot active" data-slot="0">1 AR</span>
+          <span class="slot" data-slot="1">2 SG</span>
+          <span class="slot" data-slot="2">3 PISTOL</span>
+          <span class="slot" data-slot="3">4 SMG</span>
+          <span class="slot" data-slot="4">5 SNIPER</span>
+        </div>
+        <div class="ammo-readout">
+          <span id="weapon-name">M4-X TACTICAL</span>
+          <div class="ammo-nums">
+            <span id="ammo-mag">30</span>
+            <span class="ammo-sep">/</span>
+            <span id="ammo-reserve">210</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Between-Wave Armory Shop Overlay -->
+  <div id="shop-overlay" class="hidden">
+    <div class="menu-card shop-card">
+      <div class="menu-tag">WAVE CLEARED // TACTICAL ARMORY</div>
+      <h2>FIELD UPGRADES</h2>
+      <div class="shop-credits">AVAILABLE CREDITS: <strong id="shop-credits">0</strong></div>
+      <div class="shop-grid">
+        <button class="shop-item" data-upgrade="gun">
+          <strong>CALIBER OVERCLOCK (+20% GUN DMG)</strong>
+          <span>Level <em id="upg-gun-lvl">0</em> &bull; Cost: <b id="upg-gun-cost">800</b></span>
+        </button>
+        <button class="shop-item" data-upgrade="cqc">
+          <strong>KINETIC GAUNTLETS (+25% CQC &amp; PARRY)</strong>
+          <span>Level <em id="upg-cqc-lvl">0</em> &bull; Cost: <b id="upg-cqc-cost">700</b></span>
+        </button>
+        <button class="shop-item" data-upgrade="armor">
+          <strong>TITANIUM PLATING (+35 MAX ARMOR &amp; REFILL)</strong>
+          <span>Level <em id="upg-armor-lvl">0</em> &bull; Cost: <b id="upg-armor-cost">650</b></span>
+        </button>
+        <button class="shop-item" data-upgrade="handling">
+          <strong>SLEIGHT OF HAND (+20% RELOAD &amp; +2 FRAGS)</strong>
+          <span>Level <em id="upg-handling-lvl">0</em> &bull; Cost: <b id="upg-handling-cost">600</b></span>
+        </button>
+      </div>
+      <button id="shop-next-btn" class="primary-btn">DEPLOY NEXT WAVE</button>
+    </div>
+  </div>
+
+  <!-- Start / Pause / Game Over Overlay -->
+  <div id="menu-overlay">
+    <div class="menu-card">
+      <div class="menu-tag">TACTICAL FPS + 3D CQC FIGHTER</div>
+      <h1 id="menu-title">IRON PROTOCOL</h1>
+      <p id="menu-subtitle">
+        Modern Call of Duty gunplay fused with 3D martial arts combos, parries, boss battles, killstreaks &amp; upgrades.
+      </p>
+
+      <div id="records-bar" class="records-bar">
+        <div class="rec-item"><span>BEST WAVE</span><strong id="rec-wave">0</strong></div>
+        <div class="rec-item"><span>HIGH SCORE</span><strong id="rec-score">0</strong></div>
+        <div class="rec-item"><span>CAREER KILLS</span><strong id="rec-kills">0</strong></div>
+        <button id="reset-records-btn" title="Reset Career Records" style="grid-column:span 3;background:transparent;border:none;color:#64748b;font-size:10px;cursor:pointer;text-decoration:underline;padding:0;">Reset Career Records</button>
+      </div>
+
+      <div id="gameover-stats" class="hidden">
+        <div class="stat-box"><span>WAVE REACHED</span><strong id="final-wave">1</strong></div>
+        <div class="stat-box"><span>TOTAL SCORE</span><strong id="final-score">0</strong></div>
+        <div class="stat-box"><span>KILLS / CQC</span><strong id="final-kills">0 / 0</strong></div>
+        <div class="stat-box"><span>PARRIES</span><strong id="final-parries">0</strong></div>
+      </div>
+
+      <div class="controls-grid">
+        <div><strong>WASD</strong> Move &nbsp;|&nbsp; <strong>SHIFT</strong> Sprint &nbsp;|&nbsp; <strong>C</strong> Slide &nbsp;|&nbsp; <strong>V</strong> Dodge Dash</div>
+        <div><strong>LMB</strong> Fire &nbsp;|&nbsp; <strong>RMB</strong> Aim / Sniper Scope &nbsp;|&nbsp; <strong>R</strong> Reload &nbsp;|&nbsp; <strong>1-5</strong> Weapons</div>
+        <div><strong>F</strong> 3-Hit Combo / Execute &nbsp;|&nbsp; <strong>E</strong> Heavy Kick &nbsp;|&nbsp; <strong>Q</strong> Parry &nbsp;|&nbsp; <strong>X</strong> Rage Shockwave</div>
+        <div><strong>G</strong> Frag Grenade &nbsp;|&nbsp; <strong>6/7/8</strong> Killstreaks (UAV/Strike/Exo) &nbsp;|&nbsp; <strong>TAB</strong> 1P/3P Camera &nbsp;|&nbsp; <strong>T</strong> Plate</div>
+      </div>
+
+      <div class="map-selector" id="map-selector">
+        <button class="map-card active" data-map="killhouse">
+          <strong>KILLHOUSE YARD</strong>
+          <span>Urban Containers &amp; Mid-Range</span>
+        </button>
+        <button class="map-card" data-map="rooftop">
+          <strong>NEON ROOFTOP</strong>
+          <span>Helipad &amp; Long Sniper Lanes</span>
+        </button>
+        <button class="map-card" data-map="bunker">
+          <strong>UNDERGROUND BUNKER</strong>
+          <span>Tight CQC Corridors &amp; Shotguns</span>
+        </button>
+      </div>
+
+      <div class="settings-row">
+        <label for="sens-slider">Sens: <span id="sens-val">1.0</span></label>
+        <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+        <label for="quality-select">Graphics:</label>
+        <select id="quality-select" class="menu-select">
+          <option value="low" selected>Fast (Max FPS)</option>
+          <option value="med">Balanced</option>
+          <option value="high">High (Shadows)</option>
+        </select>
+        <label for="difficulty-select" id="difficulty-label">Difficulty:</label>
+        <select id="difficulty-select" class="menu-select">
+          <option value="recruit">Recruit</option>
+          <option value="veteran" selected>Veteran</option>
+          <option value="nightmare">Nightmare</option>
+        </select>
+      </div>
+      <div id="diff-desc" style="font-size:11px;color:#38bdf8;margin:-10px 0 14px;font-weight:700;letter-spacing:0.6px;">
+        VETERAN: 100% Enemy HP • 100% Damage • 2 Armor Plates • 1.0x Score
+      </div>
+
+      <div class="menu-actions">
+        <button id="play-btn" class="primary-btn">DEPLOY INTO ARENA</button>
+        <button id="restart-btn" class="secondary-btn hidden">RESTART MATCH</button>
+        <button id="quit-btn" class="secondary-btn danger-btn hidden">QUIT TO MENU</button>
+      </div>
+      <div class="menu-hint">Click Deploy to lock cursor. Press P or ESC to pause.</div>
+    </div>
+  </div>
+
+  <!-- Local bundled Three.js r128 -->
+  <script src="lib/three.min.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/arena.js"></script>
+  <script src="src/weapons.js"></script>
+  <script src="src/combat.js"></script>
+  <script src="src/tactical.js"></script>
+  <script src="src/enemies.js"></script>
+  <script src="src/hud.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
